@@ -1,135 +1,125 @@
 ﻿<html>
-    <head>
-        <title>Игра-1</title>
-        <meta charset="utf8"/>
-    </head>
-    <body>
-        <style>
-            svg rect, circle {
-                transition: transform 0.5s ease-in-out, fill 0.2s linear;
-            }
+<head>
+    <title>Игра-1</title>
+    <meta charset="utf8" />
+</head>
+<body>
+    <style>
+        svg rect, circle {
+            transition: transform 0.5s ease-in-out, fill 0.2s linear;
+        }
+
             svg rect:hover {
                 fill: orange;
             }
-        </style>
-        <h1>Игровое поле</h1>
-        <label><input type="checkbox" id="cb_delete"> удаление</label>
-        <svg id="game_svg" viewBox="-10 -10 990 990" width="1000" height="1000">
-        </svg>
-        <script>
-            const svgNS = "http://www.w3.org/2000/svg";
-            const svg = document.getElementById("game_svg");
-            const D = 50, N = 8;
-const colors = ['transparent', 'red', 'lime', 'pink', 'skyblue'];
+    </style>
+    <h1>Игровое поле</h1>
+    <div><label><input type="checkbox" id="cb_delete"> удаление</label></div>
+    <svg id="game_svg" viewBox="-10 -10 990 990" width="1000" height="1000">
+    </svg>
+    <script>
+                    const svgNS = "http://www.w3.org/2000/svg";
+                    const svg = document.getElementById("game_svg");
+                    const D = 50, N = 8;
+                    const colors = ['transparent', 'red', 'lime', 'pink', 'skyblue'];
 
-async function loadField() {
-    const data = await fetch("/field").then(r => r.json());
-    for (let i = 0; i < N; i++) {
-        for (let j = 0; j < N; j++) {
-            const value = data[i][j] ?? 0;
-            changeObject(`c-${i}-${j}`, { fill: colors[value] ?? "transparent" });
-        }
-    }
-}
-
-
-            function addRect(id, x1, y1, w, h, s = 'black', f = 'transparent') {
-                const l = document.createElementNS(svgNS, "rect");
-                l.setAttribute('x', 0); l.setAttribute('y', 0);
-                l.setAttribute('transform', `translate(${x1},${y1})`);
-                l.setAttribute('width', w); l.setAttribute('height', h);
-                l.setAttribute('stroke', s);
-                l.setAttribute('fill', f);
-                l.setAttribute('id', id);
-                svg.appendChild(l);
-                return l;
-            }
-
-            function addCircle(id, cx, cy, r, s = 'black', f = 'transparent') {
-                const l = document.createElementNS(svgNS, "circle");
-                l.setAttribute('cx', 0); l.setAttribute('cy', 0);
-                l.setAttribute('transform', `translate(${cx},${cy})`);
-                l.setAttribute('r', r);
-                l.setAttribute('stroke', s);
-                l.setAttribute('fill', f);
-                l.setAttribute('id', id);
-                svg.appendChild(l);
-                return l;
-            }
-
-            function changeObject(id, attrs) {
-                const r = svg.getElementById(id);
-                if (!r) return;
-                for (let k in attrs) {
-                    r.setAttribute(k, attrs[k]);
-                }
-            }
-
-            function moveObject(id, x, y) {
-                const r = svg.getElementById(id);
-                if (r) r.setAttribute('transform', `translate(${x},${y})`);
-            }
-
-            async function loadField() {
-                const data = await fetch("/field").then(r => r.json());
-                for (let i = 0; i < N; i++) {
-                    for (let j = 0; j < N; j++) {
-                        const value = data[i][j] ?? 0;
-                        changeObject(`c-${i}-${j}`, { fill: colors[value] ?? "transparent" });
+                    function addRect(id, x1, y1, w, h, s = 'black', f = 'transparent') {
+                        const l = document.createElementNS(svgNS, "rect");
+                        l.setAttribute('x', 0); l.setAttribute('y', 0);
+                        l.setAttribute('transform', `translate(${x1},${y1})`);
+                        l.setAttribute('width', w); l.setAttribute('height', h);
+                        l.setAttribute('stroke', s);
+                        l.setAttribute('fill', f);
+                        l.setAttribute('id', id);
+                        svg.appendChild(l);
+                        return l;
                     }
-                }
-}
 
-async function cellClick(e) {
-    const parts = e.target.id.split("-");
-    if (parts.length !== 3) return;
-    const x = Number(parts[1]);
-    const y = Number(parts[2]);
-
-    const deleting = document.getElementById("cb_delete").checked;
-    if (deleting) {
-        await fetch(`/cell/${x}/${y}`, { method: "DELETE" });
-    } else {
-        await fetch(`/cell/${x}/${y}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(2) // записываем значение 2
-        });
-    }
-
-    await loadField(); // перезагружаем поле с сервера
-}
-
-
-            async function loadFigures() {
-                const data = await fetch("/figures").then(r => r.json()).catch(() => []);
-                if (!Array.isArray(data)) return;
-                for (const fig of data) {
-                    const px = fig.x * D + (fig.type === "circle" ? D / 2 : 3);
-                    const py = fig.y * D + (fig.type === "circle" ? D / 2 : 3);
-                    if (svg.getElementById(fig.id)) {
-                        moveObject(fig.id, px, py);
-                    } else if (fig.type === "circle") {
-                        addCircle(fig.id, px, py, D / 2 - 3, 'black', 'red');
-                    } else {
-                        addRect(fig.id, px, py, D - 6, D - 6, 'green', 'yellow');
+                    function addCircle(id, cx, cy, r, s = 'black', f = 'transparent') {
+                        const l = document.createElementNS(svgNS, "circle");
+                        l.setAttribute('cx', 0); l.setAttribute('cy', 0);
+                        l.setAttribute('transform', `translate(${cx},${cy})`);
+                        l.setAttribute('r', r);
+                        l.setAttribute('stroke', s);
+                        l.setAttribute('fill', f);
+                        l.setAttribute('id', id);
+                        svg.appendChild(l);
+                        return l;
                     }
-                }
-            }
 
-            async function init() {
-                for (let i = 0; i < N; i++) {
-                    for (let j = 0; j < N; j++) {
-                        const r = addRect(`c-${i}-${j}`, i * D, j * D, D, D);
-                        r.addEventListener('click', cellClick);
+                    function changeObject(id, attrs) {
+                        const r = svg.getElementById(id);
+                        if (!r) return;
+                        for (let k in attrs) {
+                            r.setAttribute(k, attrs[k]);
+                        }
                     }
-                }
-                await loadField();
-                await loadFigures();
-            }
 
-            init();
-        </script>
-    </body>
+                    function moveObject(id, x, y) {
+                        const r = svg.getElementById(id);
+                        if (r) r.setAttribute('transform', `translate(${x},${y})`);
+                    }
+
+                    async function loadField() {
+                        const data = await fetch("/field").then(r => r.json());
+                        for (let i = 0; i < N; i++) {
+                            for (let j = 0; j < N; j++) {
+                                const value = data[i][j] ?? 0;
+                                changeObject(`c-${i}-${j}`, { fill: colors[value] ?? "transparent" });
+                            }
+                        }
+                    }
+
+                    async function cellClick(e) {
+                        const idParts = e.target.id.split('-');
+                        if (idParts.length !== 3) return;
+                        const x = Number(idParts[1]);
+                        const y = Number(idParts[2]);
+
+                        const deleting = document.getElementById("cb_delete").checked;
+                        if (deleting) {
+
+         } else {
+                            await fetch(`/cell/${x}/${y}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(0)
+                            });
+                        }
+
+                    }
+
+                    async function loadFigures() {
+                        const data = await fetch("/figures").then(r => r.json()).catch(() => []);
+                        if (!Array.isArray(data)) return;
+                        for (const fig of data) {
+                            const px = fig.x * D + (fig.type === "circle" ? D / 2 : 3);
+                            const py = fig.y * D + (fig.type === "circle" ? D / 2 : 3);
+                            if (svg.getElementById(fig.id)) {
+                                moveObject(fig.id, px, py);
+                            } else if (fig.type === "circle") {
+                                addCircle(fig.id, px, py, D / 2 - 3, 'black', 'red');
+                            } else {
+                                addRect(fig.id, px, py, D - 6, D - 6, 'green', 'yellow');
+                            }
+                        }
+                    }
+
+                    async function init() {
+                        for (let i = 0; i < N; i++) {
+                            for (let j = 0; j < N; j++) {
+                                const r = addRect(`c-${i}-${j}`, i * D, j * D, D, D);
+                                r.addEventListener('click', cellClick);
+                            }
+                        }
+                        await loadField();
+                        await loadFigures();
+                    }
+
+                    init();
+    </script>
+</body>
 </html>
+
+
 

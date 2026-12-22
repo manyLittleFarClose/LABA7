@@ -1,8 +1,12 @@
-﻿using Microsoft.Extensions.FileProviders;
+﻿using lab7;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Mvc;
 
 const int N = 8;
 var field = new int[N, N];
+
+var figures = new Dictionary<string, Figure>();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,7 +33,6 @@ app.UseStaticFiles(new StaticFileOptions { FileProvider = staticFiles });
 
 //app.MapGet("/", () => "Hello World!");
 app.MapGet("/III", () => "GUI");    
-app.MapGet("/OOO", () => "HUI");
 app.MapGet("/field", () =>
 {
     // Преобразуем int[,] в массив массивов, чтобы вернуть JSON вида [[0,0,...], ...]
@@ -70,6 +73,39 @@ app.MapPut("/cell/{x:int}/{y:int}", (int x, int y, [Microsoft.AspNetCore.Mvc.Fro
     field[x, y] = v;
     return Results.Ok(new { x, y, v });
 });
-
-
+//добавить фигуру
+app.MapPost("/figure/{id}", (string id, Figure body) =>
+{
+    if (figures.ContainsKey(id))
+        return Results.BadRequest(new { error = $"Фигура {id} уже есть в словаре" });
+    body.Id = id;
+    figures[id] = body;
+    return Results.Ok(body);
+});
+//передвинуть фигуру
+app.MapPut("/figure/{id}", (string id, Figure body) =>
+{
+    if (figures.TryGetValue(id, out var figure))
+        return Results.BadRequest(new { error = $"фигуры {id} нет в словаре" });
+    figure.X = body.X;
+    figure.Y = body.Y;
+    return Results.Ok(figure);
+});
+//удалить фигуру
+app.MapDelete("/figure/{id}", (string id,[FromBody] Figure body) =>
+{
+    if (!figures.ContainsKey(id))
+        return Results.BadRequest(new { error = $"Фигуры {id} нет в словаре" });
+    figures.Remove(id);
+    return Results.Ok(new { deleted = id });
+});
+//взять фигуру
+app.MapGet("/figure/{id}", (string id)=>
+{
+    if (!figures.TryGetValue(id, out var figure))
+        return Results.BadRequest(new { error = $"фигуры {id} нет в словаре" });
+    return Results.Ok(figure);
+});
+//взять лист фигур
+app.MapGet("/figure", () => Results.Ok(figures.Values.ToList()));
 app.Run();
