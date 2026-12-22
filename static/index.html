@@ -1,125 +1,130 @@
-﻿<html>
+﻿<!DOCTYPE html>
+<html>
 <head>
-    <title>Игра-1</title>
-    <meta charset="utf8" />
-</head>
-<body>
+    <title>Игровое поле</title>
+    <meta charset="utf-8">
     <style>
-        svg rect, circle {
-            transition: transform 0.5s ease-in-out, fill 0.2s linear;
+        body {
+            font-family: sans-serif;
+        }
+
+        svg rect {
+            transition: fill 0.2s;
+            cursor: pointer;
         }
 
             svg rect:hover {
-                fill: orange;
+                fill: #e0e0e0;
+            }
+
+        .fig {
+            pointer-events: none;
+            font-size: 36px;
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .controls {
+            margin-bottom: 15px;
+        }
+
+            .controls label {
+                margin-right: 20px;
+                cursor: pointer;
             }
     </style>
+</head>
+<body>
     <h1>Игровое поле</h1>
-    <div><label><input type="checkbox" id="cb_delete"> удаление</label></div>
-    <svg id="game_svg" viewBox="-10 -10 990 990" width="1000" height="1000">
-    </svg>
+    <div class="controls">
+        <label><input type="radio" name="mode" value="white_knight" checked> Белый конь</label>
+        <label><input type="radio" name="mode" value="black_knight"> Черный конь</label>
+        <label><input type="radio" name="mode" value="empty"> Пустая клетка</label>
+    </div>
+    <svg id="board" width="400" height="400"></svg>
+
     <script>
-                    const svgNS = "http://www.w3.org/2000/svg";
-                    const svg = document.getElementById("game_svg");
-                    const D = 50, N = 8;
-                    const colors = ['transparent', 'red', 'lime', 'pink', 'skyblue'];
+                const N = 8, CELL = 50;
+                const svg = document.getElementById('board');
+                let figures = [];
 
-                    function addRect(id, x1, y1, w, h, s = 'black', f = 'transparent') {
-                        const l = document.createElementNS(svgNS, "rect");
-                        l.setAttribute('x', 0); l.setAttribute('y', 0);
-                        l.setAttribute('transform', `translate(${x1},${y1})`);
-                        l.setAttribute('width', w); l.setAttribute('height', h);
-                        l.setAttribute('stroke', s);
-                        l.setAttribute('fill', f);
-                        l.setAttribute('id', id);
-                        svg.appendChild(l);
-                        return l;
-                    }
+                async function load() {
+                    const r = await fetch('/figure');
+                    figures = await r.json();
+                    draw();
+                }
 
-                    function addCircle(id, cx, cy, r, s = 'black', f = 'transparent') {
-                        const l = document.createElementNS(svgNS, "circle");
-                        l.setAttribute('cx', 0); l.setAttribute('cy', 0);
-                        l.setAttribute('transform', `translate(${cx},${cy})`);
-                        l.setAttribute('r', r);
-                        l.setAttribute('stroke', s);
-                        l.setAttribute('fill', f);
-                        l.setAttribute('id', id);
-                        svg.appendChild(l);
-                        return l;
-                    }
+                function draw() {
+                    svg.innerHTML = '';
 
-                    function changeObject(id, attrs) {
-                        const r = svg.getElementById(id);
-                        if (!r) return;
-                        for (let k in attrs) {
-                            r.setAttribute(k, attrs[k]);
+                    // Отрисовка сетки
+                    for (let y = 0; y < N; y++) {
+                        for (let x = 0; x < N; x++) {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                            c.setAttribute('x', x * CELL);
+                            c.setAttribute('y', y * CELL);
+                            c.setAttribute('width', CELL);
+                            c.setAttribute('height', CELL);
+                            c.setAttribute('fill', (x + y) % 2 === 0 ? '#f0d9b5' : '#b58863');
+                            c.addEventListener('click', () => onCell(x, y));
+                            svg.appendChild(c);
                         }
                     }
 
-                    function moveObject(id, x, y) {
-                        const r = svg.getElementById(id);
-                        if (r) r.setAttribute('transform', `translate(${x},${y})`);
-                    }
+                    // Отрисовка фигур
+                    for (const f of figures) {
+                        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        text.setAttribute('x', f.x * CELL + CELL / 2);
+                        text.setAttribute('y', f.y * CELL + CELL / 2 + 2);
+                        text.classList.add('fig');
 
-                    async function loadField() {
-                        const data = await fetch("/field").then(r => r.json());
-                        for (let i = 0; i < N; i++) {
-                            for (let j = 0; j < N; j++) {
-                                const value = data[i][j] ?? 0;
-                                changeObject(`c-${i}-${j}`, { fill: colors[value] ?? "transparent" });
-                            }
+                        if (f.type === 'white_knight') {
+                            text.textContent = '♘';
+                            text.setAttribute('fill', 'white');
+                            text.setAttribute('stroke', 'black');
+                            text.setAttribute('stroke-width', '1.5');
+                        } else if (f.type === 'black_knight') {
+                            text.textContent = '♞';
+                            text.setAttribute('fill', 'black');
                         }
+                        svg.appendChild(text);
                     }
+                }
 
-                    async function cellClick(e) {
-                        const idParts = e.target.id.split('-');
-                        if (idParts.length !== 3) return;
-                        const x = Number(idParts[1]);
-                        const y = Number(idParts[2]);
+                async function onCell(x, y) {
+                    const mode = document.querySelector('input[name="mode"]:checked').value;
+                    const existingFigure = figures.find(q => q.x === x && q.y === y);
 
-                        const deleting = document.getElementById("cb_delete").checked;
-                        if (deleting) {
+                    if (mode === 'empty') {
+                        // Удаление фигуры
+                        if (existingFigure) {
+                            await fetch('/figure/' + existingFigure.id, { method: 'DELETE' });
+                        }
+                    } else {
+                        // Размещение или замена фигуры
+                        const payload = { type: mode, x: x, y: y };
 
-         } else {
-                            await fetch(`/cell/${x}/${y}`, {
+                        if (existingFigure) {
+                            // Замена типа на занятой клетке
+                            await fetch('/figure/' + existingFigure.id, {
                                 method: 'PUT',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(0)
+                                body: JSON.stringify(payload)
+                            });
+                        } else {
+                            // Создание новой фигуры
+                            const id = 'f' + Date.now();
+                            await fetch('/figure/' + id, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ ...payload, id: id })
                             });
                         }
-
                     }
+                    await load();
+                }
 
-                    async function loadFigures() {
-                        const data = await fetch("/figures").then(r => r.json()).catch(() => []);
-                        if (!Array.isArray(data)) return;
-                        for (const fig of data) {
-                            const px = fig.x * D + (fig.type === "circle" ? D / 2 : 3);
-                            const py = fig.y * D + (fig.type === "circle" ? D / 2 : 3);
-                            if (svg.getElementById(fig.id)) {
-                                moveObject(fig.id, px, py);
-                            } else if (fig.type === "circle") {
-                                addCircle(fig.id, px, py, D / 2 - 3, 'black', 'red');
-                            } else {
-                                addRect(fig.id, px, py, D - 6, D - 6, 'green', 'yellow');
-                            }
-                        }
-                    }
-
-                    async function init() {
-                        for (let i = 0; i < N; i++) {
-                            for (let j = 0; j < N; j++) {
-                                const r = addRect(`c-${i}-${j}`, i * D, j * D, D, D);
-                                r.addEventListener('click', cellClick);
-                            }
-                        }
-                        await loadField();
-                        await loadFigures();
-                    }
-
-                    init();
+                load();
     </script>
 </body>
 </html>
-
-
-
